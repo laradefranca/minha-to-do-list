@@ -63,12 +63,6 @@ li {
 
 li span {
   flex: 1;
-  cursor: pointer;
-}
-
-.concluida {
-  text-decoration: line-through;
-  color: #888;
 }
 
 .remover {
