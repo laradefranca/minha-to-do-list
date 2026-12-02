@@ -1,35 +1,39 @@
 # Minha Lista de Tarefas — React + Back4App
 
-Projeto da atividade prática de Introdução ao React, criado com Vite e integrado ao Back4App (Parse).
+Lista de tarefas feita em React (Vite) que guarda os dados no Back4App.
+Ao abrir a página as tarefas são carregadas, e é possível adicionar e excluir tarefas. Ao recarregar a página, a lista continua lá.
 
-## Como executar
+**Site publicado:** https://minha-to-do-list-one.vercel.app
 
-1. Extraia o arquivo ZIP.
-2. Abra a pasta `minha-lista-react` no VS Code.
-3. Crie um arquivo `.env` na raiz do projeto com:
+## Como rodar
 
-```env
-VITE_APP_ID=sua_application_id
-VITE_JAVASCRIPT_KEY=sua_javascript_key
-```
-
-4. Abra o terminal dentro da pasta do projeto e execute:
+1. Instale as dependências:
 
 ```bash
 npm install
+```
+
+2. Copie o arquivo `.env.example` para `.env` e preencha com as chaves do seu app no Back4App:
+
+```env
+VITE_APP_ID=sua_application_id
+VITE_REST_KEY=sua_rest_api_key
+```
+
+3. Inicie o projeto:
+
+```bash
 npm run dev
 ```
 
-5. Abra no navegador o endereço mostrado no terminal (normalmente http://localhost:5173).
+4. Abra no navegador o endereço mostrado no terminal (normalmente http://localhost:5173).
 
 ## Funcionalidades
 
-- Exibe o título "Minha Lista de Tarefas".
-- Permite digitar uma tarefa (botão ou tecla Enter).
-- Salva a tarefa no Back4App (classe `Tarefa`).
-- Carrega as tarefas salvas ao abrir a página.
-- Marca/desmarca uma tarefa como concluída ao clicar nela.
-- Exclui tarefas.
-- Exibe as tarefas em uma lista dinâmica usando `map()`.
+- Carrega as tarefas do Back4App ao abrir a página (GET).
+- Salva uma nova tarefa ao clicar em Adicionar ou apertar Enter (POST).
+- Exclui uma tarefa do Back4App e da lista (DELETE).
 
-O estado da lista e do campo de texto é controlado pelos hooks `useState` e `useEffect`.
+## Tecnologias
+
+React, Vite e a API REST do Back4App (Parse).
