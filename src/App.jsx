@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react'
-import Parse from './back4app'
+
+const HEADERS = {
+  'X-Parse-Application-Id': import.meta.env.VITE_APP_ID,
+  'X-Parse-REST-API-Key': import.meta.env.VITE_REST_KEY,
+  'Content-Type': 'application/json'
+}
+
+const URL = 'https://parseapi.back4app.com/parse/classes/Tarefa'
 
 function App() {
   const [tarefas, setTarefas] = useState([])
@@ -7,66 +14,68 @@ function App() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState("")
 
-  // Carrega as tarefas salvas ao abrir a página
+  // GET: carrega as tarefas ao abrir a página
   useEffect(() => {
-    carregarTarefas()
+    fetch(`${URL}?order=createdAt`, { headers: HEADERS })
+      .then(r => r.json())
+      .then(dados => {
+        if (dados.results) {
+          setTarefas(dados.results)
+        } else {
+          console.log("Resposta do Back4App (GET):", dados)
+          setErro(`Não foi possível carregar as tarefas: ${dados.error}`)
+        }
+      })
+      .catch(() => setErro("Não foi possível carregar as tarefas."))
+      .finally(() => setCarregando(false))
   }, [])
 
-  async function carregarTarefas() {
-    try {
-      setErro("")
-      const query = new Parse.Query("Tarefa")
-      query.ascending("createdAt")
-      const resultados = await query.find()
-      setTarefas(resultados)
-    } catch (e) {
-      console.error("Erro ao carregar tarefas:", e)
-      setErro("Não foi possível carregar as tarefas.")
-    } finally {
-      setCarregando(false)
-    }
-  }
-
+  // POST: salva a tarefa e coloca na lista
   async function adicionarTarefa() {
     const titulo = input.trim()
     if (!titulo) return
 
     try {
       setErro("")
-      const Tarefa = Parse.Object.extend("Tarefa")
-      const tarefa = new Tarefa()
-      tarefa.set("titulo", titulo)
-      tarefa.set("concluida", false)
+      const resposta = await fetch(URL, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ titulo })
+      })
+      const dados = await resposta.json()
 
-      const salva = await tarefa.save()
-      setTarefas([...tarefas, salva])
+      if (!dados.objectId) {
+        console.log("Resposta do Back4App (POST):", resposta.status, dados)
+        setErro(`Não foi possível salvar a tarefa: ${dados.error || resposta.status}`)
+        return
+      }
+
+      setTarefas([...tarefas, { objectId: dados.objectId, titulo }])
       setInput("")
-    } catch (e) {
-      console.error("Erro ao adicionar tarefa:", e)
+    } catch {
       setErro("Não foi possível salvar a tarefa.")
     }
   }
 
-  async function alternarConcluida(tarefa) {
+  // DELETE: apaga do Back4App e tira da lista
+  async function excluirTarefa(objectId) {
     try {
       setErro("")
-      tarefa.set("concluida", !tarefa.get("concluida"))
-      const atualizada = await tarefa.save()
-      setTarefas(tarefas.map(t => (t.id === atualizada.id ? atualizada : t)))
-    } catch (e) {
-      console.error("Erro ao atualizar tarefa:", e)
-      setErro("Não foi possível atualizar a tarefa.")
-    }
-  }
+      const resposta = await fetch(`${URL}/${objectId}`, {
+        method: 'DELETE',
+        headers: HEADERS
+      })
 
-  async function removerTarefa(tarefa) {
-    try {
-      setErro("")
-      await tarefa.destroy()
-      setTarefas(tarefas.filter(t => t.id !== tarefa.id))
-    } catch (e) {
-      console.error("Erro ao remover tarefa:", e)
-      setErro("Não foi possível remover a tarefa.")
+      if (!resposta.ok) {
+        const dados = await resposta.json()
+        console.log("Resposta do Back4App (DELETE):", resposta.status, dados)
+        setErro(`Não foi possível excluir a tarefa: ${dados.error || resposta.status}`)
+        return
+      }
+
+      setTarefas(tarefas.filter(t => t.objectId !== objectId))
+    } catch {
+      setErro("Não foi possível excluir a tarefa.")
     }
   }
 
@@ -81,7 +90,6 @@ function App() {
           onKeyDown={e => e.key === "Enter" && adicionarTarefa()}
           placeholder="Nova tarefa"
         />
-
         <button onClick={adicionarTarefa}>Adicionar</button>
       </div>
 
@@ -92,14 +100,9 @@ function App() {
       ) : (
         <ul>
           {tarefas.map(tarefa => (
-            <li key={tarefa.id}>
-              <span
-                className={tarefa.get("concluida") ? "concluida" : ""}
-                onClick={() => alternarConcluida(tarefa)}
-              >
-                {tarefa.get("titulo")}
-              </span>
-              <button className="remover" onClick={() => removerTarefa(tarefa)}>
+            <li key={tarefa.objectId}>
+              <span>{tarefa.titulo}</span>
+              <button className="remover" onClick={() => excluirTarefa(tarefa.objectId)}>
                 Excluir
               </button>
             </li>
